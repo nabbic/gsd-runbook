@@ -124,331 +124,57 @@
   .toc a:hover { color: var(--accent); }
   @media (max-width: 560px) { .toc { columns: 1; } ol.steps > li { padding-left: 2.6rem; } }
   a:focus-visible, .toc a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
+
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <p class="eyebrow">GSD Core · Project Runbook</p>
-    <h1>Project Setup &amp; Operating Runbook</h1>
+    <h1>GSD Project Setup &amp; Operating Runbook</h1>
     <p class="lede">The standard GSD configuration and the commands to run it. Copy the setup sequence into any new project, then work the per-phase cheatsheet. Stack-agnostic, with a TypeScript/Node conventions example to adapt.</p>
-    <div class="meta">
-      <span><b>Workflow</b> detailed discuss → autoadvance</span>
-      <span><b>Granularity</b> fine (default)</span>
-      <span><b>Branching</b> per phase</span>
-      <span><b>Model</b> adaptive</span>
-    </div>
-    <nav class="toc">
-      <a href="#config">1 · Standard configuration</a>
-      <a href="#setup">2 · New-project setup sequence</a>
-      <a href="#cheatsheet">3 · Per-phase command cheatsheet</a>
-      <a href="#autonomy">4 · Mode &amp; gates (autonomy)</a>
-      <a href="#conventions">5 · Coding-conventions skill</a>
-      <a href="#upgrade">6 · Requires current GSD</a>
-      <a href="#rationale">7 · Rationale &amp; exclusions</a>
-    </nav>
+    <div class="meta"><span><b>Validated against:</b> GSD Core 1.15.0 (2026-09-28)</span><span><b>Operating model:</b> user as product manager, model writes all code and infrastructure</span><span><b>Granularity:</b> fine</span><span><b>Model:</b> quality</span></div>
+    <p class="sub"><code class="inline">RUNBOOK.md</code> is the source. <code class="inline">index.html</code> is generated from it by <code class="inline">python3 build.py</code>; do not edit the HTML by hand.</p>
+    <nav class="toc"><a href="#operating-model">0 · Operating model</a><a href="#standard-configuration">1 · Standard configuration</a><a href="#new-project-setup-sequence">2 · New-project setup sequence</a><a href="#per-phase-command-cheatsheet">3 · Per-phase command cheatsheet</a><a href="#autonomy-how-hands-off-it-runs">4 · Autonomy: how hands-off it runs</a><a href="#coding-conventions-skill-cross-project">5 · Coding-conventions skill (cross-project)</a><a href="#upgrades-versions">6 · Upgrades &amp; versions</a><a href="#rationale-exclusions">7 · Rationale &amp; exclusions</a></nav>
   </header>
-
-  <section id="config">
-    <h2><span class="num">01</span> Standard configuration</h2>
-    <p class="sub">The decided configuration in one place. Section 2 turns this into commands. Keys marked <span class="chip warn">step</span> need something installed or authored first; capability-gated keys use <code class="inline">capability set</code> rather than <code class="inline">config-set</code>.</p>
-
-    <h3>Planning &amp; model</h3>
-    <div class="tablewrap"><table>
-      <thead><tr><th>Key</th><th>Value</th><th>Note</th></tr></thead>
-      <tbody>
-        <tr><td><code>model_profile</code></td><td><code>adaptive</code></td><td>Role-based cost optimization across runtimes</td></tr>
-        <tr><td><code>granularity</code></td><td><code>fine</code></td><td>Default; per-project judgment call (see below)</td></tr>
-        <tr><td><code>workflow.research</code></td><td><code>true</code></td><td>Domain research before planning</td></tr>
-        <tr><td><code>workflow.plan_check</code></td><td><code>true</code></td><td>Plan verification loop, max 3 iterations</td></tr>
-        <tr><td><code>workflow.nyquist_validation</code></td><td><code>true</code></td><td>Coverage requirements forced into plans</td></tr>
-        <tr><td><code>workflow.pattern_mapper</code></td><td><code>true</code></td><td>Maps new files to existing analogs</td></tr>
-        <tr><td><code>features.thinking_partner</code></td><td><code>true</code></td><td>Analysis at workflow decision points</td></tr>
-      </tbody>
-    </table></div>
-
-    <h3>Autonomy</h3>
-    <div class="tablewrap"><table>
-      <thead><tr><th>Key</th><th>Value</th><th>Note</th></tr></thead>
-      <tbody>
-        <tr><td><code>workflow.auto_advance</code></td><td><code>true</code></td><td>Chain discuss → plan → execute within a phase</td></tr>
-        <tr><td><code>workflow.max_discuss_passes</code></td><td><code>10</code></td><td>Headroom for a deep discuss (from 3)</td></tr>
-        <tr><td><code>workflow.verifier</code></td><td><code>true</code></td><td>Goal-backward verification after execution</td></tr>
-        <tr><td><code>workflow.use_worktrees</code></td><td><code>true</code></td><td>Parallel executors isolated per worktree</td></tr>
-        <tr><td><code>parallelization</code></td><td><code>true</code></td><td>Independent plans run in parallel waves</td></tr>
-      </tbody>
-    </table></div>
-
-    <h3>Git &amp; versioning</h3>
-    <div class="tablewrap"><table>
-      <thead><tr><th>Key</th><th>Value</th><th>Note</th></tr></thead>
-      <tbody>
-        <tr><td><code>git.branching_strategy</code></td><td><code>phase</code></td><td>Each phase on its own branch — reviewable, revertable</td></tr>
-        <tr><td><code>git.create_tag</code></td><td><code>true</code></td><td>Tag <code>v[X.Y]</code> on milestone completion</td></tr>
-        <tr><td><code>phase_id_convention</code></td><td><code>milestone-prefixed</code></td><td>Globally unique phase IDs; set from day one</td></tr>
-      </tbody>
-    </table></div>
-
-    <h3>Capabilities &amp; quality gates</h3>
-    <div class="tablewrap"><table>
-      <thead><tr><th>Key</th><th>Value</th><th>Note</th></tr></thead>
-      <tbody>
-        <tr><td><code>intel.enabled</code></td><td><code>true</code> <span class="chip neutral">capability</span></td><td>Queryable codebase index from the start</td></tr>
-        <tr><td><code>plan_review.source_grounding_authority</code></td><td><code>intel</code></td><td>Drift guard resolves symbols against the index</td></tr>
-        <tr><td><code>workflow.code_review</code></td><td><code>true</code></td><td>Bug + quality review on the diff</td></tr>
-        <tr><td><code>code_quality.fallow.enabled</code></td><td><code>true</code> <span class="chip warn">step</span></td><td>Static-analysis pre-pass; install binary first</td></tr>
-        <tr><td><code>workflow.ui_phase</code> · <code>ui_safety_gate</code></td><td><code>true</code></td><td>UI design contracts for frontend phases</td></tr>
-        <tr><td><code>agent_skills.gsd-executor</code> · <code>gsd-planner</code></td><td>conventions skill <span class="chip warn">step</span></td><td>Inject house style; author skill first (§5)</td></tr>
-      </tbody>
-    </table></div>
-
-    <div class="callout">
-      <h3>Choosing granularity per project</h3>
-      <p>Default is <code class="inline">fine</code>. It sets both the phase count and plans-per-phase, so pick deliberately:</p>
-      <div class="tablewrap"><table>
-        <thead><tr><th>Value</th><th>Phases</th><th>Plans / phase</th><th>Use when</th></tr></thead>
-        <tbody>
-          <tr><td><code>coarse</code></td><td>3–5</td><td>1–3</td><td>Small scope; few broad phases</td></tr>
-          <tr><td><code>standard</code></td><td>5–8</td><td>3–5</td><td>Balanced default</td></tr>
-          <tr><td><code>fine</code></td><td>8–12</td><td>5–10</td><td>Large scope; many focused phases, high parallelism</td></tr>
-        </tbody>
-      </table></div>
-    </div>
-  </section>
-
-  <section id="setup">
-    <h2><span class="num">02</span> New-project setup sequence</h2>
-    <p class="sub">Run in order in the new repo. Interactive route: <code class="inline">/gsd-new-project</code>, then <code class="inline">/gsd-config</code>, <code class="inline">/gsd-config --advanced</code>, <code class="inline">/gsd-config --integrations</code>. The blocks below are the deterministic equivalents you can paste; the interactive UI does not surface every one of these keys.</p>
-
-    <pre><code><span class="cmt"># One-time: make gsd-tools callable if it is not already on PATH</span>
-alias gsd-tools='node "$HOME/.claude/gsd-core/bin/gsd-tools.cjs"'</code></pre>
-
-    <ol class="steps">
-      <li>
-        <h3>Initialize the project</h3>
-        <p>Deep context gathering, PROJECT.md, ROADMAP.md. Pick granularity when asked (default <b>fine</b>; see §1).</p>
-        <pre><code><span class="prompt">›</span> /gsd-new-project</code></pre>
-      </li>
-
-      <li>
-        <h3>Model, planning shape &amp; autonomy</h3>
-        <div class="chiprow"><span class="chip info">New project</span></div>
-        <pre><code>gsd-tools query config-set model_profile adaptive
+<section id="operating-model"><h2><span class="num">00</span> Operating model</h2><p>The user acts as product manager; Claude writes all code and builds all infrastructure. GSD is the contract between the two: it turns intent into numbered requirements, a roadmap, and per-phase decisions, and it verifies delivered work against those requirements.</p><div class="tablewrap"><table><thead><tr><th>Who</th><th>Owns</th></tr></thead><tbody><tr><td>User (PM)</td><td>Answers in <code class="inline">/gsd-new-project</code> questioning; PROJECT.md and REQUIREMENTS.md; the calls in <code class="inline">/gsd-discuss-phase</code>; accept or reject in <code class="inline">/gsd-verify-work</code></td></tr><tr><td>Claude</td><td>Research, planning, execution, code review, security verification, infrastructure, and every implementation-level choice with a sensible default</td></tr></tbody></table></div><p>Claude should not ask the PM to write code, run commands, or make implementation choices that have a sensible default. It surfaces those as recommendations with rationale, and escalates only product decisions, spend, security trade-offs, and anything irreversible.</p><p>Native Claude Code primitives run inside GSD phases, not instead of GSD: auto permission mode for unattended execution, <code class="inline">/goal</code> for "keep going until this verifiable condition holds", dynamic workflows (<code class="inline">ultracode</code>) for fan-out audits and migrations, and <code class="inline">/code-review</code> or cloud ultrareview before merge. None of them provides the requirements-to-verification spine, which is why GSD stays the backbone.</p></section><section id="standard-configuration"><h2><span class="num">01</span> Standard configuration</h2><p>GSD 1.15 defaults already cover most of what earlier versions of this runbook had to set by hand. Only the deltas below need setting; the defaults that matter are listed after them so nobody turns them off by accident.</p><h3>Deltas from GSD defaults</h3><div class="tablewrap"><table><thead><tr><th>Key</th><th>Value</th><th>Default</th><th>Why</th></tr></thead><tbody><tr><td><code class="inline">model_profile</code></td><td><code class="inline">quality</code></td><td><code class="inline">balanced</code></td><td>The model writes everything; plan and execution quality dominate cost</td></tr><tr><td><code class="inline">context_window</code></td><td><code class="inline">1000000</code></td><td><code class="inline">200000</code></td><td>Session model has 1M context; unlocks context enrichment</td></tr><tr><td><code class="inline">granularity</code></td><td><code class="inline">fine</code></td><td>per-project</td><td>Many focused phases, high parallelism (see below)</td></tr><tr><td><code class="inline">workflow.auto_advance</code></td><td><code class="inline">true</code></td><td><code class="inline">false</code></td><td>Chain discuss, plan, and execute within a phase</td></tr><tr><td><code class="inline">workflow.max_discuss_passes</code></td><td><code class="inline">10</code></td><td><code class="inline">3</code></td><td>Headroom for a deep discuss</td></tr><tr><td><code class="inline">git.branching_strategy</code></td><td><code class="inline">phase</code></td><td><code class="inline">none</code></td><td>Each phase on its own branch: reviewable, revertable</td></tr><tr><td><code class="inline">git.create_tag</code></td><td><code class="inline">true</code></td><td></td><td>Tag <code class="inline">v[X.Y]</code> on milestone completion</td></tr><tr><td><code class="inline">features.thinking_partner</code></td><td><code class="inline">true</code></td><td></td><td>Analysis at workflow decision points</td></tr><tr><td><code class="inline">workflow.security_asvs_level</code></td><td><code class="inline">2</code></td><td><code class="inline">1</code></td><td>Set early on anything with auth or user data rather than retrofitting</td></tr><tr><td><code class="inline">workflow.windows_enforce</code></td><td><code class="inline">true</code></td><td><code class="inline">false</code></td><td>Broken-windows ledger: <code class="inline">/gsd-ship</code> blocks while stubs, TODOs, skipped tests, or unmet truths are open</td></tr><tr><td><code class="inline">refactor.trigger_enabled</code></td><td><code class="inline">true</code></td><td><code class="inline">false</code></td><td>Advisory refactor proposals when touched code crosses the complexity threshold</td></tr><tr><td><code class="inline">workflow.ui_interaction_capture</code></td><td><code class="inline">true</code></td><td><code class="inline">false</code></td><td>UI auditor drives a real browser via the <code class="inline">chrome-devtools</code> CLI (needs local Chrome or Chromium)</td></tr><tr><td><code class="inline">workflow.live_dom_uat</code></td><td><code class="inline">true</code></td><td><code class="inline">false</code></td><td><code class="inline">gsd-dom-verifier</code> checks live-DOM acceptance criteria after each wave (needs step 7)</td></tr><tr><td><code class="inline">intel.enabled</code></td><td><code class="inline">true</code> (capability)</td><td>off</td><td>Queryable codebase index from the start</td></tr><tr><td><code class="inline">plan_review.source_grounding_authority</code></td><td><code class="inline">intel</code></td><td><code class="inline">grep</code></td><td>Plan drift guard resolves symbols against the index</td></tr><tr><td><code class="inline">code_quality.fallow.enabled</code></td><td><code class="inline">true</code> (step)</td><td>off</td><td>Static-analysis pre-pass ahead of code review</td></tr><tr><td><code class="inline">agent_skills.gsd-executor</code>, <code class="inline">gsd-planner</code></td><td>conventions skill (step)</td><td>none</td><td>Inject house style (section 5)</td></tr></tbody></table></div><h3>Defaults to leave on</h3><p><code class="inline">workflow.research</code>, <code class="inline">plan_check</code>, <code class="inline">verifier</code>, <code class="inline">nyquist_validation</code>, <code class="inline">pattern_mapper</code>, <code class="inline">code_review</code>, <code class="inline">security_enforcement</code>, <code class="inline">ui_phase</code>, <code class="inline">ui_safety_gate</code>, <code class="inline">ui_review</code>, <code class="inline">post_planning_gaps</code>, <code class="inline">assumption_delta</code>, <code class="inline">schema_push_detection</code>, <code class="inline">schema_drift_gate</code>, <code class="inline">plan_drift_precheck</code>, and <code class="inline">parallelization</code> all default to <code class="inline">true</code> in 1.15. <code class="inline">mempalace.enabled</code> defaults to <code class="inline">false</code> and stays off: mcp-memory-service is the memory center.</p><h3>Never set</h3><ul class="tight"><li>**<code class="inline">phase_id_convention</code>**: leave it at GSD's default. <code class="inline">milestone-prefixed</code> (recommended by earlier versions of this runbook) needed nine local patches to GSD-owned files, and every upstream release conflicted with them. Upstream's answer is bracket phase ids (epic #612); adopt them only when GSD makes them the default.</li></ul><h3>Choosing granularity per project</h3><div class="tablewrap"><table><thead><tr><th>Value</th><th>Phases</th><th>Plans / phase</th><th>Use when</th></tr></thead><tbody><tr><td><code class="inline">coarse</code></td><td>3-5</td><td>1-3</td><td>Small scope; few broad phases</td></tr><tr><td><code class="inline">standard</code></td><td>5-8</td><td>3-5</td><td>Balanced</td></tr><tr><td><code class="inline">fine</code></td><td>8-12</td><td>5-10</td><td>Large scope; many focused phases, high parallelism</td></tr></tbody></table></div></section><section id="new-project-setup-sequence"><h2><span class="num">02</span> New-project setup sequence</h2><p>Run in order in the new repo. <code class="inline">/gsd-new-project</code> asks some of these interactively; the blocks below are the deterministic equivalents. <code class="inline">config-set</code> rejects unknown keys and prints the valid list, so an error here means a key was renamed upstream: fix this runbook rather than guessing.</p><pre><code><span class="cmt"># One-time: make gsd-tools callable if it is not already on PATH</span>
+alias gsd-tools=&#x27;node &quot;$HOME/.claude/gsd-core/bin/gsd-tools.cjs&quot;&#x27;</code></pre><ol class="steps"><li><h3>Initialize the project</h3><div class="chiprow"><span class="chip info">new project</span></div><p>Deep questioning, research, PROJECT.md, REQUIREMENTS.md, ROADMAP.md. Pick <code class="inline">fine</code> granularity when asked. In a Repo-Template project, <code class="inline">/repo-setup</code> runs this for you.</p><pre><code><span class="prompt">›</span> /gsd-new-project</code></pre></li><li><h3>Model, planning shape &amp; autonomy</h3><div class="chiprow"><span class="chip info">new project</span></div><pre><code>gsd-tools query config-set model_profile quality
+gsd-tools query config-set context_window 1000000
 gsd-tools query config-set granularity fine
 gsd-tools query config-set workflow.auto_advance true
-gsd-tools query config-set workflow.max_discuss_passes 10</code></pre>
-      </li>
-
-      <li>
-        <h3>Git: phase branches, milestone tags, unique phase IDs</h3>
-        <div class="chiprow"><span class="chip info">New project</span></div>
-        <p><code class="inline">milestone-prefixed</code> makes phase IDs globally unique across milestones instead of restarting per milestone — set it from day one, it is awkward to retrofit.</p>
-        <pre><code>gsd-tools query config-set git.branching_strategy phase
-gsd-tools query config-set git.create_tag true
-gsd-tools query config-set phase_id_convention milestone-prefixed</code></pre>
-      </li>
-
-      <li>
-        <h3>Autoadvance safety gate: build + test</h3>
-        <div class="chiprow"><span class="chip info">New project</span></div>
-        <p>The deterministic mechanical check that runs against the merged tree after each wave. This is what makes hands-off chaining safe — adjust the commands per stack.</p>
-        <pre><code>gsd-tools query config-set workflow.build_command "npm run build"
-gsd-tools query config-set workflow.test_command "npm test"</code></pre>
-      </li>
-
-      <li>
-        <h3>Thinking partner at decision points</h3>
-        <div class="chiprow"><span class="chip info">New project</span></div>
-        <pre><code>gsd-tools query config-set features.thinking_partner true</code></pre>
-      </li>
-
-      <li>
-        <h3>Intel from the start</h3>
-        <div class="chiprow"><span class="chip info">New project</span><span class="chip warn">Capability gate</span></div>
-        <p>Intel is <b>capability-gated</b>, so it uses <code class="inline">capability set</code>, not <code class="inline">config-set</code>. Enabling registers the capability; the JSON index is built once code exists via <code class="inline">/gsd-map-codebase</code>. Then point the plan drift guard at it instead of grep.</p>
-        <pre><code>gsd-tools capability set intel --gate intel.enabled=true
+gsd-tools query config-set workflow.max_discuss_passes 10
+gsd-tools query config-set features.thinking_partner true</code></pre></li><li><h3>Git: phase branches and milestone tags</h3><div class="chiprow"><span class="chip info">new project</span></div><pre><code>gsd-tools query config-set git.branching_strategy phase
+gsd-tools query config-set git.create_tag true</code></pre></li><li><h3>Quality ledger, refactor pressure, security level</h3><div class="chiprow"><span class="chip info">new project</span></div><pre><code>gsd-tools query config-set workflow.windows_enforce true
+gsd-tools query config-set refactor.trigger_enabled true
+gsd-tools query config-set workflow.security_asvs_level 2</code></pre></li><li><h3>Autoadvance safety gate: build + test</h3><div class="chiprow"><span class="chip warn">once the stack is scaffolded</span></div><p>The deterministic check that runs against the merged tree after each wave. This is what makes hands-off chaining safe. Set it as soon as the first phase scaffolds the repo; adjust per stack.</p><pre><code>gsd-tools query config-set workflow.build_command &quot;npm run build&quot;
+gsd-tools query config-set workflow.test_command &quot;npm test&quot;</code></pre></li><li><h3>Intel from the start</h3><div class="chiprow"><span class="chip info">new project, capability gate</span></div><p>Capability-gated, so it uses <code class="inline">capability set</code>, not <code class="inline">config-set</code>. The index is built once code exists.</p><pre><code>gsd-tools capability set intel --gate intel.enabled=true
 gsd-tools query config-set plan_review.source_grounding_authority intel
 
 <span class="cmt"># after the codebase has real files:</span>
-<span class="prompt">›</span> /gsd-map-codebase --query</code></pre>
-      </li>
-
-      <li>
-        <h3>Fallow static-analysis pre-pass</h3>
-        <div class="chiprow"><span class="chip warn">Needs a step</span></div>
-        <p>Install the binary <b>before</b> enabling the gate (it is fail-closed — enabling without the binary breaks <code class="inline">/gsd-code-review</code>). Fallow adds quality / risk / complexity / duplication / design-drift findings ahead of the reviewer. <code class="inline">profile</code> maps to a complexity ceiling: <code class="inline">minimal</code>=50, <code class="inline">standard</code>=30, <code class="inline">strict</code>=15.</p>
-        <pre><code>npm install -D fallow          <span class="cmt"># or: cargo install fallow</span>
+<span class="cmt"># /gsd-map-codebase --query</span></code></pre></li><li><h3>Browser verification for UI projects</h3><div class="chiprow"><span class="chip warn">needs a step</span></div><p>Register the chrome-devtools MCP server once per machine (user scope). <code class="inline">--isolated</code> gives each session its own browser profile, which avoids the profile-lock collision between concurrent waves that the live-DOM capability warns about.</p><pre><code>claude mcp add --scope user chrome-devtools -- npx -y chrome-devtools-mcp@latest --isolated --headless
+gsd-tools query config-set workflow.ui_interaction_capture true
+gsd-tools query config-set workflow.live_dom_uat true</code></pre></li><li><h3>Fallow static-analysis pre-pass</h3><div class="chiprow"><span class="chip warn">needs a step</span></div><p>Install the binary before enabling the gate: it is fail-closed, so enabling without the binary breaks <code class="inline">/gsd-code-review</code>. <code class="inline">profile</code> maps to a complexity ceiling: <code class="inline">minimal</code>=50, <code class="inline">standard</code>=30, <code class="inline">strict</code>=15.</p><pre><code>npm install -D fallow          <span class="cmt"># or: cargo install fallow</span>
 gsd-tools query config-set code_quality.fallow.enabled true
 gsd-tools query config-set code_quality.fallow.profile standard   <span class="cmt"># minimal|standard|strict</span>
-gsd-tools query config-set code_quality.fallow.scope phase        <span class="cmt"># phase|repo</span></code></pre>
-      </li>
+gsd-tools query config-set code_quality.fallow.scope phase        <span class="cmt"># phase|repo</span></code></pre></li><li><h3>Coding conventions to planner &amp; executor</h3><div class="chiprow"><span class="chip warn">author skill first</span></div><p>Once the stack is decided, author or pick the global conventions skill (section 5) and inject it.</p><pre><code>gsd-tools query config-set agent_skills.gsd-executor &quot;global:ts-node-conventions&quot;
+gsd-tools query config-set agent_skills.gsd-planner  &quot;global:ts-node-conventions&quot;</code></pre></li><li><h3>Milestones &amp; versioning</h3><div class="chiprow"><span class="chip neutral">lifecycle</span></div><p>Milestones are the release units. Keep <code class="inline">branching_strategy: phase</code>; <code class="inline">milestone</code> branching bundles all phases into one long branch and kills per-phase reviewability.</p><pre><code><span class="prompt">›</span> /gsd-new-milestone        # open v1.1 / v2.0, refresh PROJECT.md + roadmap
+<span class="prompt">›</span> /gsd-complete-milestone   # archive + tag v[X.Y]</code></pre></li></ol></section><section id="per-phase-command-cheatsheet"><h2><span class="num">03</span> Per-phase command cheatsheet</h2><h3>The core loop</h3><pre><code><span class="cmt"># 1. Deep discuss: all gray-area questions dumped to QUESTIONS.html/JSON,</span>
+<span class="cmt">#    answer at your pace, then &#x27;refresh&#x27; / &#x27;finalize&#x27; to synthesize CONTEXT.md.</span>
+<span class="cmt">#    This is where the PM makes the calls.</span>
+<span class="prompt">›</span> /gsd-discuss-phase &lt;N&gt; --power
 
-      <li>
-        <h3>Coding conventions → planner &amp; executor</h3>
-        <div class="chiprow"><span class="chip warn">Author skill first</span></div>
-        <p>Author the global skill once (§5), then inject it. The <code class="inline">global:</code> form makes it reusable across every similar-stack project; the value is a comma-separated list of skill entries.</p>
-        <pre><code>gsd-tools query config-set agent_skills.gsd-executor "global:ts-node-conventions"
-gsd-tools query config-set agent_skills.gsd-planner  "global:ts-node-conventions"</code></pre>
-      </li>
+<span class="cmt"># 2. auto_advance chains plan then execute once discuss finalizes.</span>
+<span class="cmt">#    plan_check validates the plan (max 3 iterations), gap analysis cross-checks</span>
+<span class="cmt">#    every REQ-ID, and the build/test gate runs after each merged wave.</span>
 
-      <li>
-        <h3>Milestones &amp; versioning</h3>
-        <div class="chiprow"><span class="chip neutral">Lifecycle</span></div>
-        <p>With <code class="inline">create_tag</code> on and <code class="inline">phase_id_convention: milestone-prefixed</code> set, milestones become your release units. Keep <code class="inline">branching_strategy: phase</code> — do <b>not</b> switch to <code class="inline">milestone</code> branching, which bundles all phases into one long branch and kills per-phase reviewability.</p>
-        <pre><code><span class="prompt">›</span> /gsd-new-milestone        <span class="cmt"># open v1.1 / v2.0, refresh PROJECT.md + roadmap</span>
-<span class="prompt">›</span> /gsd-complete-milestone   <span class="cmt"># archive + tag v[X.Y]</span></code></pre>
-      </li>
-    </ol>
-  </section>
+<span class="cmt"># 3. The PM accepts or rejects against the phase goal.</span>
+<span class="prompt">›</span> /gsd-verify-work &lt;N&gt;
 
-  <section id="cheatsheet">
-    <h2><span class="num">03</span> Per-phase command cheatsheet</h2>
-    <p class="sub">The loop to run each phase. The one to burn into muscle memory is <code class="inline">--power</code> on discuss — deliberately not the default, but the intended default habit.</p>
-
-    <h3>The core loop</h3>
-    <pre><code><span class="cmt"># 1. Deep discuss — all gray-area questions dumped to QUESTIONS.html/JSON,</span>
-<span class="cmt">#    answer at your pace, then type 'refresh' / 'finalize' to synthesize CONTEXT.md</span>
-<span class="prompt">›</span> /gsd-discuss-phase &lt;N&gt; <span class="flag">--power</span>
-
-<span class="cmt"># 2. auto_advance=true then chains plan → execute automatically once discuss finalizes.</span>
-<span class="cmt">#    No manual step. Plan is still validated (plan_check, max 3 iterations)</span>
-<span class="cmt">#    and the build/test gate runs after merge.</span></code></pre>
-
-    <h3>Optional per-phase flags</h3>
-    <div class="tablewrap"><table>
-      <thead><tr><th>When</th><th>Command</th></tr></thead>
-      <tbody>
-        <tr><td>Deeper review on a security-sensitive phase (auth, exec, sockets)</td><td><code>/gsd-code-review --depth=deep</code></td></tr>
-        <tr><td>TDD only where it pays (logic-heavy phase, not UI/glue)</td><td><code>/gsd-plan-phase &lt;N&gt; --tdd</code></td></tr>
-        <tr><td>Research-only pass before committing to an approach</td><td><code>/gsd-plan-phase &lt;N&gt; --research-phase &lt;N&gt;</code></td></tr>
-        <tr><td>Force / skip plan-phase research for one run</td><td><code>/gsd-plan-phase &lt;N&gt; --research</code> · <code>--skip-research</code></td></tr>
-      </tbody>
-    </table></div>
-
-    <h3>Research-before-questions (config toggle, no per-run flag)</h3>
-    <p>Separate from plan-phase research — it only front-loads web research into the discuss questioning and does <b>not</b> remove the RESEARCH.md pass. For often-but-not-always use, wrap the discuss:</p>
-    <pre><code>gsd-tools query config-set workflow.research_before_questions true
-<span class="prompt">›</span> /gsd-discuss-phase &lt;N&gt; <span class="flag">--power</span>
-gsd-tools query config-set workflow.research_before_questions false</code></pre>
-
-    <h3>Retroactive quality gates (run per phase as needed)</h3>
-    <pre><code><span class="prompt">›</span> /gsd-code-review     <span class="cmt"># bugs + quality on the diff (+ fallow pre-pass if enabled)</span>
-<span class="prompt">›</span> /gsd-secure-phase    <span class="cmt"># threat-model mitigations from PLAN.md exist in code</span>
-<span class="prompt">›</span> /gsd-verify-work &lt;N&gt; <span class="cmt"># goal achieved — conversational UAT</span>
-<span class="prompt">›</span> /gsd-ui-review       <span class="cmt"># 6-pillar visual audit for frontend phases</span></code></pre>
-  </section>
-
-  <section id="autonomy">
-    <h2><span class="num">04</span> Mode &amp; gates: tuning how hands-off it runs</h2>
-    <p class="sub">Tune per project. Granular per-gate control requires a current GSD (see §6); the coarse lever is always available.</p>
-    <div class="tablewrap"><table>
-      <thead><tr><th>Lever</th><th>Effect</th><th>Use</th></tr></thead>
-      <tbody>
-        <tr><td><code>mode: interactive</code></td><td>Confirms at each gate (default)</td><td>When you want to see plans before they run</td></tr>
-        <tr><td><code>mode: yolo</code></td><td>Auto-approves gates</td><td>Fully unattended runs; pair with a strong discuss + plan_check</td></tr>
-        <tr><td><code>workflow.auto_advance: true</code></td><td>Chains the 3 stages <em>within</em> a phase</td><td>The discuss-then-build model (on by default here)</td></tr>
-        <tr><td><code>/gsd-autonomous</code></td><td>Runs <em>all remaining phases</em> unattended</td><td>Multi-phase burndown; keep discuss on (do not <code>skip_discuss</code>)</td></tr>
-      </tbody>
-    </table></div>
-    <p>Practical recipe: keep <code class="inline">mode: interactive</code>, do a manual <code class="inline">--power</code> discuss per phase, let <code class="inline">auto_advance</code> carry plan → execute. Reach for <code class="inline">mode: yolo</code> or <code class="inline">/gsd-autonomous</code> only when a phase (or the rest of the roadmap) should run without you. Per-gate <code class="inline">gates.*</code> / <code class="inline">safety.*</code> control — turning off just <code class="inline">confirm_plan</code> while keeping destructive-op confirmation — is a <span class="chip crit">current GSD</span> feature; otherwise it is the all-or-nothing <code class="inline">mode</code> switch.</p>
-  </section>
-
-  <section id="conventions">
-    <h2><span class="num">05</span> Coding-conventions skill (cross-project)</h2>
-    <p class="sub">A single global skill, injected into planner + executor via <code class="inline">agent_skills</code>, so every similar-stack project inherits house style. Below is a TypeScript/Node example — adapt the content to the stack before wiring it in; the pattern (global skill + agent_skills) is what carries across projects.</p>
-
-    <p>Create <code class="inline">~/.claude/skills/ts-node-conventions/SKILL.md</code>:</p>
-    <pre><code><span class="cmt">---
-name: ts-node-conventions
-description: House coding conventions for TypeScript + Node (Fastify/React/Vite)
-  projects. Apply when writing or reviewing code in these stacks.
----</span>
-
-# TS / Node House Conventions
-
-## Language &amp; modules
-- ESM only ("type":"module"); Node LTS; TypeScript strict.
-- No default exports for modules with more than one export.
-
-## Server (Fastify)
-- Routes return plain data on success; on failure return { error: '&lt;code&gt;' }
-  with the matching HTTP status. Never throw raw strings to the client.
-- One adapter module per external integration; isolate all side effects there.
-- Child processes: spawn/execFile with argument arrays. Never exec() with an
-  interpolated string. Allowlist-validate every externally-influenced arg.
-- SQLite via better-sqlite3: prepared statements, synchronous calls, no ORM
-  unless the schema genuinely warrants it.
-
-## Web (React + Vite)
-- Server state via TanStack Query; client-only UI state via zustand. Do not
-  mirror server data into client stores.
-- Style through design tokens / CSS variables; theme-aware by default.
-
-## Tests
-- Vitest. Integration tests build a real app and assert through its public
-  surface (e.g. app.inject()), against a temp DB — not mocks of internals.
-
-## Errors &amp; logging
-- Structured logging. No console.log in committed server code.
-- Fail visibly: degrade with a clear error state, never swallow.</code></pre>
-
-    <p>Then wire it (mirrors §2, step 8):</p>
-    <pre><code>gsd-tools query config-set agent_skills.gsd-executor "global:ts-node-conventions"
-gsd-tools query config-set agent_skills.gsd-planner  "global:ts-node-conventions"</code></pre>
-    <p>This pairs with <code class="inline">pattern_mapper</code>: the skill sets the rules, pattern_mapper enforces local consistency against existing files. For auto-harvested cross-project lessons on top, consider <code class="inline">features.global_learnings: true</code> + <code class="inline">learnings.max_inject</code> once several projects feed it.</p>
-  </section>
-
-  <section id="upgrade">
-    <h2><span class="num">06</span> Features that require a current GSD</h2>
-    <div class="callout crit">
-      <h3>Run <code class="inline">/gsd-update</code> if these keys are rejected</h3>
-      <p>Newer GSD releases add the following. If a <code class="inline">config-set</code> reports an unknown key, the install predates the feature — update to enable it:</p>
-      <ul class="tight">
-        <li><b>workflow.assumption_delta</b> — advisory planning checkpoint that re-asks whether the identity / primary-key model still fits when a phase turns something singular/required into plural/optional. Valuable for schema evolution.</li>
-        <li><b>parallelization.max_concurrent_agents</b> — explicit concurrency cap (e.g. 5). Without it, <code class="inline">parallelization</code> is on/off only and concurrency is harness-managed.</li>
-        <li><b>gates.* / safety.*</b> — per-gate autonomy control (disable one confirmation, keep destructive-op confirmation). Otherwise the coarse <code class="inline">mode</code> switch.</li>
-        <li><b>context_profile</b> — execution-context preset bundles (mode + model + workflow in one named preset).</li>
-      </ul>
-      <p style="margin-top:.7rem;color:var(--muted)"><b>Tradeoff:</b> pre-release branches trade stability for features. Upgrade at project start, not mid-flight.</p>
-    </div>
-  </section>
-
-  <section id="rationale">
-    <h2><span class="num">07</span> Rationale &amp; exclusions</h2>
-
-    <h3>Build/test gate — any redundancy? Minimal.</h3>
-    <p>Three different jobs: <code class="inline">build_command</code>/<code class="inline">test_command</code> is a deterministic mechanical check on the <em>merged</em> tree after a wave; <code class="inline">verifier</code> is a semantic goal-backward check (did the phase deliver its must-haves); <code class="inline">nyquist</code> is coverage <em>planning</em> and never runs code. The only overlap is if an executor already ran tests per task, but only the post-merge run exercises the full suite against integrated code — exactly the failure autoadvance would otherwise miss. Keep all three.</p>
-
-    <h3>Four gates, four jobs — code review is not security / verify / nyquist.</h3>
-    <div class="tablewrap"><table>
-      <thead><tr><th>Gate</th><th>Answers</th></tr></thead>
-      <tbody>
-        <tr><td><code>/gsd-code-review</code></td><td>Line-level bugs + quality on the diff. The only one hunting defects in the code.</td></tr>
-        <tr><td><code>/gsd-secure-phase</code></td><td>Do the threat-model mitigations named in PLAN.md actually exist in code?</td></tr>
-        <tr><td><code>/gsd-verify-work</code></td><td>Did the phase achieve its stated goal? (semantic, not line-level)</td></tr>
-        <tr><td>nyquist</td><td>Is there test coverage planned for the requirements? (plan-time)</td></tr>
-      </tbody>
-    </table></div>
-
-    <h3>TDD is a different axis, not more robust.</h3>
-    <p>TDD changes <em>how code is designed</em> (test-first → cleaner interfaces), at 2–3 execution cycles per task. It does not subsume coverage (nyquist) or goal-check (verify). Leave it off globally; apply <code class="inline">--tdd</code> only on logic-heavy phases. Most UI/glue/adapter work is on TDD's explicit skip list.</p>
-
-    <h3>Deliberately excluded from the standard config</h3>
-    <ul class="tight">
-      <li><b>graphify</b> (knowledge graph) — heavy and niche; excluded by default.</li>
-      <li><b>context</b> injected-string — costs tokens on every agent call; use the conventions skill instead.</li>
-      <li><b>premium web-search API keys</b> — built-in search is enough for well-documented stacks.</li>
-      <li><b>plan_bounce</b> — needs a custom external validator script.</li>
-      <li><b>discuss_mode: assumptions</b> — trades depth for speed; the opposite of a deep discuss.</li>
-      <li><b>workflow.plan_chunked</b> — helps only when phases are large; with <code class="inline">fine</code> granularity phases are small and the planner is not context-starved.</li>
-    </ul>
-
-    <h3>Optional add-ons</h3>
-    <ul class="tight">
-      <li><b>security_asvs_level</b> — defaults to 1. Raise to 2 early on projects with real attack surface (auth, command execution, socket access) rather than retrofitting.</li>
-      <li><b>features.global_learnings</b> — cross-project learnings pipeline; enable once several projects can feed it. Complements the conventions skill.</li>
-    </ul>
-  </section>
+<span class="cmt"># 4. Ship: PR, review, merge. Blocks on open security threats and open windows.</span>
+<span class="prompt">›</span> /gsd-ship</code></pre><p><code class="inline">/gsd-next</code> detects state and routes to the right command when unsure what comes next.</p><h3>Optional per-phase flags</h3><div class="tablewrap"><table><thead><tr><th>When</th><th>Command</th></tr></thead><tbody><tr><td>Deeper review on a security-sensitive phase (auth, exec, sockets)</td><td><code class="inline">/gsd-code-review &lt;N&gt; --depth=deep</code></td></tr><tr><td>TDD only where it pays (logic-heavy phase, not UI/glue)</td><td><code class="inline">/gsd-plan-phase &lt;N&gt; --tdd</code></td></tr><tr><td>Plan a phase as a thin vertical MVP slice</td><td><code class="inline">/gsd-mvp-phase &lt;N&gt;</code></td></tr><tr><td>Research-only pass before committing to an approach</td><td><code class="inline">/gsd-plan-phase &lt;N&gt; --research-phase &lt;N&gt;</code></td></tr><tr><td>Several small independent tasks in one planned run</td><td><code class="inline">/gsd-quick-batch</code></td></tr></tbody></table></div><h3>Native Claude Code inside a phase</h3><div class="tablewrap"><table><thead><tr><th>Need</th><th>Use</th></tr></thead><tbody><tr><td>Run a long execution without per-tool prompts</td><td>Auto permission mode</td></tr><tr><td>Keep working until a checkable end state (e.g. "all tests in <code class="inline">packages/api</code> pass")</td><td><code class="inline">/goal &lt;condition&gt;</code></td></tr><tr><td>Audit or migrate across many files in parallel</td><td><code class="inline">ultracode: &lt;task&gt;</code> (dynamic workflow)</td></tr><tr><td>Independent multi-agent review of the branch before merge</td><td><code class="inline">/code-review ultra</code></td></tr></tbody></table></div><h3>Retroactive quality gates</h3><pre><code><span class="prompt">›</span> /gsd-code-review &lt;N&gt;   # bugs + quality on the diff (+ fallow pre-pass if enabled)
+<span class="prompt">›</span> /gsd-secure-phase &lt;N&gt;  # threat-model mitigations from PLAN.md exist in code
+<span class="prompt">›</span> /gsd-verify-work &lt;N&gt;   # goal achieved: conversational UAT
+<span class="prompt">›</span> /gsd-ui-review &lt;N&gt;     # 6-pillar visual audit for frontend phases</code></pre></section><section id="autonomy-how-hands-off-it-runs"><h2><span class="num">04</span> Autonomy: how hands-off it runs</h2><div class="tablewrap"><table><thead><tr><th>Lever</th><th>Effect</th><th>Use</th></tr></thead><tbody><tr><td><code class="inline">mode: interactive</code></td><td>Confirms at each gate (default)</td><td>Default: the PM sees discuss and verify</td></tr><tr><td><code class="inline">workflow.auto_advance: true</code></td><td>Chains discuss, plan, execute within a phase</td><td>On by default here</td></tr><tr><td>Auto permission mode</td><td>No per-tool prompts during execution</td><td>Always, for execution</td></tr><tr><td><code class="inline">mode: yolo</code></td><td>Auto-approves gates</td><td>Fully unattended runs; only after a strong discuss</td></tr><tr><td><code class="inline">/gsd-autonomous</code></td><td>Runs all remaining phases unattended</td><td>Multi-phase burndown; keep discuss on</td></tr></tbody></table></div><p>Practical recipe: <code class="inline">mode: interactive</code>, a <code class="inline">--power</code> discuss per phase, <code class="inline">auto_advance</code> carries plan and execute, verify-work by the PM. Blocking-human checkpoints (package legitimacy under <code class="inline">security_enforcement</code>) wait for the human even under auto-advance.</p></section><section id="coding-conventions-skill-cross-project"><h2><span class="num">05</span> Coding-conventions skill (cross-project)</h2><p>A single global skill, injected into planner + executor via <code class="inline">agent_skills</code>, so every similar-stack project inherits house style. <code class="inline">ts-node-conventions</code> (NestJS API, Next.js web, Postgres/Drizzle, BullMQ, LangGraph.js, Vitest, Terraform) is installed at <code class="inline">~/.claude/skills/ts-node-conventions/</code> and mirrored in Repo-Template <code class="inline">environment/skills/</code>. For a different stack, author a sibling skill with the same shape: frontmatter <code class="inline">name</code> and <code class="inline">description</code>, then sections for language and modules, server, web, data, tests, errors and logging.</p><p>Wire it after the stack is decided (section 2, step 9). This pairs with <code class="inline">pattern_mapper</code>: the skill sets the rules, pattern_mapper enforces local consistency against existing files. Consider <code class="inline">features.global_learnings: true</code> once several projects can feed cross-project lessons.</p></section><section id="upgrades-versions"><h2><span class="num">06</span> Upgrades &amp; versions</h2><p><b>Run GSD pristine.</b> Never edit files under <code class="inline">~/.claude/gsd-core/</code> or <code class="inline">~/.claude/agents/gsd-*</code>. If an upstream defect bites, file it upstream and work around it in project config or a project-local skill.</p><ul class="tight"><li>Upgrade with <code class="inline">/gsd-update</code> or <code class="inline">npx -y @opengsd/gsd-core@latest --claude --global --portable-hooks --profile=full</code>. Check <code class="inline">npm view @opengsd/gsd-core dist-tags</code> first: <code class="inline">latest</code> and <code class="inline">next</code> have overtaken each other before (on 2026-09-28 <code class="inline">latest</code> was 1.15.0 and <code class="inline">next</code> a stale 1.7.0-rc.6).</li><li>Upgrade at project start or between phases, never mid-phase.</li><li>Restart Claude Code after an upgrade: new agent types (1.15 added <code class="inline">gsd-dom-verifier</code>) load only at session start.</li></ul><p>Keys renamed or removed since the previous runbook (validated against 1.15.0):</p><div class="tablewrap"><table><thead><tr><th>Old</th><th>Now</th></tr></thead><tbody><tr><td><code class="inline">security_asvs_level</code></td><td><code class="inline">workflow.security_asvs_level</code></td></tr><tr><td><code class="inline">phase_id_convention: milestone-prefixed</code></td><td>Leave unset (section 1)</td></tr><tr><td><code class="inline">parallelization.max_concurrent_agents</code></td><td>Removed; concurrency is managed by GSD's dispatch layer</td></tr><tr><td><code class="inline">context_profile</code></td><td>Removed</td></tr><tr><td><code class="inline">model_profile: adaptive</code></td><td>Still valid; replaced here by <code class="inline">quality</code> for the PM operating model</td></tr></tbody></table></div></section><section id="rationale-exclusions"><h2><span class="num">07</span> Rationale &amp; exclusions</h2><h3>Build/test gate: minimal redundancy</h3><p><code class="inline">build_command</code>/<code class="inline">test_command</code> is a deterministic mechanical check on the merged tree after a wave; <code class="inline">verifier</code> is a semantic goal-backward check; <code class="inline">nyquist</code> is coverage planning and never runs code. Only the post-merge run exercises the full suite against integrated code, which is exactly the failure autoadvance would otherwise miss. Keep all three.</p><h3>Five gates, five jobs</h3><div class="tablewrap"><table><thead><tr><th>Gate</th><th>Answers</th></tr></thead><tbody><tr><td><code class="inline">/gsd-code-review</code></td><td>Line-level bugs and quality on the diff</td></tr><tr><td><code class="inline">/gsd-secure-phase</code></td><td>Do the threat-model mitigations named in PLAN.md exist in code?</td></tr><tr><td><code class="inline">/gsd-verify-work</code></td><td>Did the phase achieve its stated goal? (semantic)</td></tr><tr><td>nyquist</td><td>Is there test coverage planned for the requirements? (plan time)</td></tr><tr><td>broken-windows</td><td>Is anything left stubbed, skipped, or unverified? (blocks ship)</td></tr></tbody></table></div><h3>TDD is a different axis</h3><p>TDD changes how code is designed at 2-3 execution cycles per task. It does not subsume coverage or goal checks. Leave it off globally; apply <code class="inline">--tdd</code> on logic-heavy phases only.</p><h3>Deliberately excluded</h3><ul class="tight"><li>**<code class="inline">claude_orchestration</code>** (Workflow backend for execute-phase): BETA and default-off in 1.15. It restores wave parallelism on Claude Code by running executors through the native Workflow runtime. Revisit once it leaves beta.</li><li>**<code class="inline">phase_id_convention: milestone-prefixed</code>**: see section 1.</li><li><b>mempalace</b>: mcp-memory-service is the memory center.</li><li><b>graphify</b> (knowledge graph): heavy and niche.</li><li><b>context</b> injected-string: costs tokens on every agent call; use the conventions skill instead.</li><li><b>premium web-search API keys</b>: built-in search is enough for well-documented stacks.</li><li><b>plan_bounce</b>: needs a custom external validator script.</li><li><b>discuss_mode: assumptions</b>: trades depth for speed; the opposite of a deep discuss.</li><li><b>external-job</b>: SLURM-style async compute; not relevant to web products.</li></ul></section>
 </div>
 </body>
 </html>
